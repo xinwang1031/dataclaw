@@ -244,5 +244,11 @@ def redact_session(session: dict, custom_strings: list[str] | None = None) -> tu
                 if custom_strings:
                     tool_use["input"], count = redact_custom_strings(tool_use["input"], custom_strings)
                     total += count
+            if tool_use.get("output"):
+                tool_use["output"], count = redact_text(tool_use["output"])
+                total += count
+                if custom_strings:
+                    tool_use["output"], count = redact_custom_strings(tool_use["output"], custom_strings)
+                    total += count
 
     return session, total

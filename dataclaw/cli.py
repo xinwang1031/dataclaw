@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .anonymizer import Anonymizer
 from .config import CONFIG_FILE, DataClawConfig, load_config, save_config
-from .parser import CLAUDE_DIR, CODEX_DIR, discover_projects, parse_project_sessions
+from .parser import CLAUDE_DIR, CODEX_DIR, OPENCLAW_DIR, discover_projects, parse_project_sessions
 from .secrets import _has_mixed_char_types, _shannon_entropy, redact_session
 
 HF_TAG = "dataclaw"
@@ -56,8 +56,8 @@ SETUP_TO_PUBLISH_STEPS = [
     "Step 6/6: After explicit user approval, publish: dataclaw export --publish-attestation \"User explicitly approved publishing to Hugging Face.\"",
 ]
 
-EXPLICIT_SOURCE_CHOICES = {"claude", "codex", "both"}
-SOURCE_CHOICES = ["auto", "claude", "codex", "both"]
+EXPLICIT_SOURCE_CHOICES = {"claude", "codex", "openclaw", "both"}
+SOURCE_CHOICES = ["auto", "claude", "codex", "openclaw", "both"]
 
 
 def _mask_secret(s: str) -> str:
@@ -81,7 +81,9 @@ def _source_label(source_filter: str) -> str:
         return "Claude Code"
     if source_filter == "codex":
         return "Codex"
-    return "Claude Code or Codex"
+    if source_filter == "openclaw":
+        return "OpenClaw"
+    return "Claude Code, Codex, or OpenClaw"
 
 
 def _normalize_source_filter(source_filter: str) -> str:
@@ -119,13 +121,17 @@ def _has_session_sources(source_filter: str = "auto") -> bool:
         return CLAUDE_DIR.exists()
     if source_filter == "codex":
         return CODEX_DIR.exists()
-    return CLAUDE_DIR.exists() or CODEX_DIR.exists()
+    if source_filter == "openclaw":
+        return OPENCLAW_DIR.exists()
+    return CLAUDE_DIR.exists() or CODEX_DIR.exists() or OPENCLAW_DIR.exists()
 
 
 def _filter_projects_by_source(projects: list[dict], source_filter: str) -> list[dict]:
     source_filter = _normalize_source_filter(source_filter)
     if source_filter == "auto":
         return projects
+    if source_filter == "openclaw":
+        return [p for p in projects if p.get("source") == "openclaw"]
     return [p for p in projects if p.get("source", "claude") == source_filter]
 
 
@@ -1088,8 +1094,10 @@ def prep(source_filter: str = "auto") -> None:
             err = "~/.claude was not found."
         elif effective_source_filter == "codex":
             err = "~/.codex was not found."
+        elif effective_source_filter == "openclaw":
+            err = "~/.openclaw/agents/main/sessions was not found."
         else:
-            err = "Neither ~/.claude nor ~/.codex was found."
+            err = "Neither ~/.claude, ~/.codex, nor ~/.openclaw was found."
         print(json.dumps({"error": err}))
         sys.exit(1)
 
@@ -1147,7 +1155,7 @@ def prep(source_filter: str = "auto") -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="DataClaw — Claude/Codex -> Hugging Face")
+    parser = argparse.ArgumentParser(description="DataClaw — Claude/Codex/OpenClaw -> Hugging Face")
     sub = parser.add_subparsers(dest="command")
 
     prep_parser = sub.add_parser("prep", help="Data prep — discover projects, detect HF, output JSON")
@@ -1393,8 +1401,10 @@ def _run_export(args) -> None:
             print(f"Error: {CLAUDE_DIR} not found.", file=sys.stderr)
         elif source_filter == "codex":
             print(f"Error: {CODEX_DIR} not found.", file=sys.stderr)
+        elif source_filter == "openclaw":
+            print(f"Error: {OPENCLAW_DIR} not found.", file=sys.stderr)
         else:
-            print("Error: neither ~/.claude nor ~/.codex was found.", file=sys.stderr)
+            print("Error: neither ~/.claude, ~/.codex, nor ~/.openclaw was found.", file=sys.stderr)
         sys.exit(1)
 
     projects = _filter_projects_by_source(discover_projects(), source_filter)
