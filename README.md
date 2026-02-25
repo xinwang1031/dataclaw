@@ -2,7 +2,7 @@
 
 > **This is a performance art project.** Anthropic built their models on the world's freely shared information, then introduced increasingly [dystopian data policies](https://www.anthropic.com/news/detecting-and-preventing-distillation-attacks) to stop anyone else from doing the same with their data — pulling up the ladder behind them. DataClaw lets you throw the ladder back down. The dataset it produces is yours to share.
 
-Turn your Claude Code and Codex conversation history into structured data and publish it to Hugging Face with a single command. DataClaw parses session logs, redacts secrets and PII, and uploads the result as a ready-to-use dataset.
+Turn your Claude Code, Codex, and OpenClaw conversation history into structured data and publish it to Hugging Face with a single command. DataClaw parses session logs, redacts secrets and PII, and uploads the result as a ready-to-use dataset.
 
 ![DataClaw](dataclaw.jpeg)
 
@@ -140,7 +140,7 @@ dataclaw export --publish-attestation "User explicitly approved publishing to Hu
 | Assistant responses | Yes | Full text output |
 | Extended thinking | Yes | Claude's reasoning (opt out with `--no-thinking`) |
 | Tool calls | Yes | Tool name + summarized input |
-| Tool results | No | Not stored in session logs |
+| Tool results | Yes | Tool output text (truncated to 2000 chars, secrets redacted) |
 | Token usage | Yes | Input/output tokens per session |
 | Model & metadata | Yes | Model name, git branch, timestamps |
 
@@ -183,7 +183,7 @@ Each line in `conversations.jsonl` is one session:
       "role": "assistant",
       "content": "I'll investigate the login flow.",
       "thinking": "The user wants me to look at...",
-      "tool_uses": [{"tool": "Read", "input": "src/auth.py"}],
+      "tool_uses": [{"tool": "Read", "input": "src/auth.py", "output": "def login(user, password):\n    ..."}],
       "timestamp": "..."
     }
   ],
